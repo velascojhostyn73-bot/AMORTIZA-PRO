@@ -1,0 +1,756 @@
+<!-- Contenido Principal -->
+    <main class="flex-1 max-w-7xl w-full mx-auto px-4 py-6 sm:px-6 lg:px-8">
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+            
+            <!-- Columna Izquierda: Parámetros de Entrada -->
+            <section class="lg:col-span-4 space-y-6">
+                <div class="bg-white p-6 rounded-2xl shadow-sm border border-slate-100 space-y-5">
+                    <div class="flex items-center space-x-2 pb-3 border-b border-slate-100">
+                        <i data-lucide="settings" class="w-5 h-5 text-indigo-600"></i>
+                        <h2 class="font-semibold text-lg text-slate-900">Configuración del Préstamo</h2>
+                    </div>
+
+                    <!-- Formulario de Configuración -->
+                    <form id="loanForm" class="space-y-4" onsubmit="event.preventDefault(); calculateAmortization();">
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-500 uppercase tracking-wider mb-1.5" for="amount">Monto del Préstamo (Capital)</label>
+                            <div class="relative rounded-xl shadow-xs">
+                                <div class="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3">
+                                    <span class="text-slate-400 font-medium">$</span>
+                                </div>
+                                <input type="number" id="amount" value="50000" min="1000" max="99999999" step="100" class="block w-full rounded-xl border-slate-200 pl-8 pr-3 py-2.5 text-slate-900 placeholder:text-slate-400 focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 border transition-all text-sm font-medium" placeholder="0.00">
+                            </div>
+                        </div>
+
+                        <div class="grid grid-cols-2 gap-4">
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-500 uppercase tracking-wider mb-1.5" for="interestRate">Tasa de Interés Anual</label>
+                                <div class="relative rounded-xl shadow-xs">
+                                    <input type="number" id="interestRate" value="8.5" min="0.1" max="100" step="0.01" class="block w-full rounded-xl border-slate-200 pl-3 pr-8 py-2.5 text-slate-900 placeholder:text-slate-400 focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 border transition-all text-sm font-medium" placeholder="0.00">
+                                    <div class="pointer-events-none absolute inset-y-0 right-0 flex items-center pr-3">
+                                        <span class="text-slate-400 font-medium">%</span>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-500 uppercase tracking-wider mb-1.5" for="term">Plazo / Duración</label>
+                                <div class="relative rounded-xl shadow-xs">
+                                    <input type="number" id="term" value="36" min="1" max="600" step="1" class="block w-full rounded-xl border-slate-200 pl-3 pr-14 py-2.5 text-slate-900 placeholder:text-slate-400 focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 border transition-all text-sm font-medium">
+                                    <div class="absolute inset-y-0 right-0 flex items-center pr-2">
+                                        <select id="termUnit" class="h-full rounded-md border-transparent bg-transparent py-0 pl-1 pr-1 text-slate-500 focus:ring-0 text-xs font-medium">
+                                            <option value="months" selected>Meses</option>
+                                            <option value="years">Años</option>
+                                        </select>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-500 uppercase tracking-wider mb-1.5" for="frequency">Frecuencia de Pago</label>
+                            <select id="frequency" class="block w-full rounded-xl border-slate-200 px-3 py-2.5 text-slate-900 focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 border transition-all text-sm font-medium">
+                                <option value="12" selected>Mensual</option>
+                                <option value="4">Trimestral</option>
+                                <option value="2">Semestral</option>
+                                <option value="1">Anual</option>
+                            </select>
+                        </div>
+
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-500 uppercase tracking-wider mb-1.5" for="system">Sistema de Amortización</label>
+                            <select id="system" class="block w-full rounded-xl border-slate-200 px-3 py-2.5 text-slate-900 focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 border transition-all text-sm font-medium">
+                                <option value="french" selected>Francés (Cuota Fija)</option>
+                                <option value="german">Alemán (Amortización Constante)</option>
+                                <option value="american">Americano (Interés Periódico, Pago Final)</option>
+                                <option value="flat">Simple / Directo (Cuotas Iguales de Capital e Interés)</option>
+                            </select>
+                        </div>
+
+                        <!-- Bloque de pagos extra (Opcional) -->
+                        <div class="pt-4 border-t border-dashed border-slate-100">
+                            <button type="button" onclick="toggleExtraPayments()" class="flex items-center justify-between w-full text-left text-xs font-semibold text-slate-600 hover:text-indigo-600 transition-colors">
+                                <span class="flex items-center space-x-1.5">
+                                    <i data-lucide="plus-circle" class="w-4 h-4"></i>
+                                    <span>AGREGAR PAGOS EXTRAORDINARIOS</span>
+                                </span>
+                                <i data-lucide="chevron-down" id="extraChevron" class="w-4 h-4 transform transition-transform"></i>
+                            </button>
+                            
+                            <div id="extraPaymentsContainer" class="hidden mt-3 space-y-3 pt-2">
+                                <div class="grid grid-cols-2 gap-3">
+                                    <div>
+                                        <label class="block text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-1" for="extraAmount">Monto Extra</label>
+                                        <div class="relative">
+                                            <span class="absolute left-2.5 top-2 text-slate-400 text-xs">$</span>
+                                            <input type="number" id="extraAmount" value="500" min="0" step="50" class="w-full rounded-lg border-slate-200 pl-6 pr-2 py-1.5 text-xs text-slate-900 focus:ring-indigo-500 focus:border-indigo-500 border">
+                                        </div>
+                                    </div>
+                                    <div>
+                                        <label class="block text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-1" for="extraInterval">Frecuencia Extra</label>
+                                        <select id="extraInterval" class="w-full rounded-lg border-slate-200 px-2 py-1.5 text-xs text-slate-900 focus:ring-indigo-500 focus:border-indigo-500 border">
+                                            <option value="0">Un solo pago</option>
+                                            <option value="1">Cada mes</option>
+                                            <option value="12">Cada año</option>
+                                        </select>
+                                    </div>
+                                </div>
+                                <div id="singleExtraMonthContainer" class="block">
+                                    <label class="block text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-1" for="extraStartMonth">¿En qué mes/período realizar el pago?</label>
+                                    <input type="number" id="extraStartMonth" value="12" min="1" max="600" class="w-full rounded-lg border-slate-200 px-3 py-1.5 text-xs text-slate-900 focus:ring-indigo-500 focus:border-indigo-500 border">
+                                </div>
+                                <div class="bg-indigo-50 p-2.5 rounded-lg border border-indigo-100">
+                                    <p class="text-[11px] text-indigo-800 leading-relaxed">
+                                        <strong class="font-semibold">Nota:</strong> Los pagos adicionales se aplican directamente a reducir el capital pendiente, acortando el plazo del préstamo.
+                                    </p>
+                                </div>
+                            </div>
+                        </div>
+
+                        <button type="submit" class="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-semibold py-3 px-4 rounded-xl shadow-md hover:shadow-lg transition-all flex items-center justify-center space-x-2 text-sm">
+                            <i data-lucide="play" class="w-4 h-4"></i>
+                            <span>Calcular Amortización</span>
+                        </button>
+                    </form>
+                </div>
+
+                <!-- Cuadro Informativo de Métodos -->
+                <div class="bg-slate-900 text-slate-300 p-5 rounded-2xl shadow-sm border border-slate-800 space-y-3">
+                    <h3 class="font-bold text-sm text-white flex items-center space-x-2">
+                        <i data-lucide="info" class="w-4 h-4 text-emerald-400"></i>
+                        <span>Sistemas de Amortización</span>
+                    </h3>
+                    <p class="text-xs leading-relaxed text-slate-400" id="systemDescription">
+                        <strong>Método Francés:</strong> El sistema de pago más común. Mantienes una cuota total idéntica durante todo el préstamo. Al principio pagas más intereses y menos capital, invirtiéndose a medida que avanza el plazo.
+                    </p>
+                </div>
+            </section>
+
+            <!-- Columna Derecha: Reportes, Indicadores, Gráficos e Interactividad -->
+            <section class="lg:col-span-8 space-y-6">
+                
+                <!-- Tarjetas de Indicadores Rápidos -->
+                <div class="grid grid-cols-2 sm:grid-cols-4 gap-4">
+                    <div class="bg-white p-4 rounded-xl shadow-xs border border-slate-100 flex flex-col justify-between">
+                        <span class="text-xs font-semibold text-slate-400 uppercase tracking-wider">Cuota Periódica</span>
+                        <span class="text-xl sm:text-2xl font-bold text-slate-900 mt-2" id="statPayment">$0.00</span>
+                        <span class="text-[10px] text-indigo-600 mt-1" id="statFreqLabel">Por periodo</span>
+                    </div>
+                    <div class="bg-white p-4 rounded-xl shadow-xs border border-slate-100 flex flex-col justify-between">
+                        <span class="text-xs font-semibold text-slate-400 uppercase tracking-wider">Total de Interés</span>
+                        <span class="text-xl sm:text-2xl font-bold text-slate-900 mt-2" id="statInterest">$0.00</span>
+                        <span class="text-[10px] text-rose-500 mt-1" id="statInterestRatio">0% del préstamo</span>
+                    </div>
+                    <div class="bg-white p-4 rounded-xl shadow-xs border border-slate-100 flex flex-col justify-between">
+                        <span class="text-xs font-semibold text-slate-400 uppercase tracking-wider">Monto Total Pagado</span>
+                        <span class="text-xl sm:text-2xl font-bold text-slate-900 mt-2" id="statTotalPaid">$0.00</span>
+                        <span class="text-[10px] text-emerald-600 mt-1">Capital + Intereses</span>
+                    </div>
+                    <div class="bg-white p-4 rounded-xl shadow-xs border border-slate-100 flex flex-col justify-between">
+                        <span class="text-xs font-semibold text-slate-400 uppercase tracking-wider">Plazo Real</span>
+                        <span class="text-xl sm:text-2xl font-bold text-slate-900 mt-2" id="statRealTerm">0</span>
+                        <span class="text-[10px] text-indigo-600 mt-1" id="statRealTermUnit">Períodos totales</span>
+                    </div>
+                </div>
+
+                <!-- Escala Gráfica Interactiva -->
+                <div class="bg-white p-6 rounded-2xl shadow-sm border border-slate-100 space-y-4">
+                    <div class="flex flex-col sm:flex-row sm:items-center justify-between border-b border-slate-100 pb-3 gap-2">
+                        <div class="flex items-center space-x-2">
+                            <i data-lucide="milestone" class="w-5 h-5 text-indigo-600"></i>
+                            <h2 class="font-semibold text-base text-slate-900">Escala de Progreso y Línea de Tiempo</h2>
+                        </div>
+                        <span class="text-xs bg-indigo-50 text-indigo-700 px-2.5 py-1 rounded-full font-semibold border border-indigo-100" id="timelineScrubberStatus">
+                            Período 1 / 36
+                        </span>
+                    </div>
+
+                    <!-- Barra deslizante interactiva -->
+                    <div class="space-y-4 pt-2">
+                        <div class="relative">
+                            <input type="range" id="timelineSlider" min="1" max="36" value="1" class="w-full h-2.5 bg-slate-200 rounded-lg appearance-none cursor-pointer accent-indigo-600 focus:outline-none focus:ring-2 focus:ring-indigo-400" oninput="updateTimelineScrubber(this.value)">
+                            <div class="flex justify-between text-[10px] font-semibold text-slate-400 mt-1">
+                                <span>Inicio (Mes 1)</span>
+                                <span id="sliderMidpoint">Media</span>
+                                <span id="sliderEndpoint">Fin (Mes 36)</span>
+                            </div>
+                        </div>
+
+                        <!-- Dashboard de Estado de la Escala Gráfica -->
+                        <div class="grid grid-cols-2 sm:grid-cols-4 gap-4 bg-gradient-to-br from-slate-50 to-indigo-50/30 p-4 rounded-xl border border-slate-100">
+                            <div class="space-y-1">
+                                <span class="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Saldo Pendiente</span>
+                                <p class="text-base font-bold text-slate-900" id="scrubPending">$0.00</p>
+                                <div class="w-full bg-slate-200 h-1.5 rounded-full overflow-hidden mt-1.5">
+                                    <div id="scrubBarPending" class="bg-indigo-600 h-full rounded-full" style="width: 100%;"></div>
+                                </div>
+                            </div>
+                            <div class="space-y-1">
+                                <span class="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Capital Pagado</span>
+                                <p class="text-base font-bold text-emerald-600" id="scrubCapitalPaid">$0.00</p>
+                                <p class="text-[9px] text-slate-500" id="scrubCapitalPercent">0.00% acumulado</p>
+                            </div>
+                            <div class="space-y-1">
+                                <span class="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Interés Acumulado</span>
+                                <p class="text-base font-bold text-rose-500" id="scrubInterestPaid">$0.00</p>
+                                <p class="text-[9px] text-slate-500" id="scrubInterestPercent">0.00% acumulado</p>
+                            </div>
+                            <div class="space-y-1">
+                                <span class="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Cuota de este mes</span>
+                                <p class="text-base font-bold text-slate-900" id="scrubMonthlyPayment">$0.00</p>
+                                <p class="text-[9px] text-slate-500" id="scrubPaymentBreakdown">I: $0 / C: $0</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Panel de Gráficos -->
+                <div class="grid grid-cols-1 md:grid-cols-12 gap-6">
+                    <!-- Gráfico Principal (Línea Temporal de Amortización) -->
+                    <div class="bg-white p-5 rounded-2xl shadow-sm border border-slate-100 md:col-span-8 space-y-3">
+                        <div class="flex items-center justify-between border-b border-slate-100 pb-2">
+                            <h3 class="font-semibold text-sm text-slate-900 flex items-center space-x-1.5">
+                                <i data-lucide="trending-up" class="w-4 h-4 text-indigo-600"></i>
+                                <span>Evolución del Préstamo</span>
+                            </h3>
+                            <div class="flex space-x-2">
+                                <span class="inline-flex items-center text-[10px] font-semibold text-indigo-600 bg-indigo-50 px-2 py-0.5 rounded">Saldo Restante</span>
+                                <span class="inline-flex items-center text-[10px] font-semibold text-emerald-600 bg-emerald-50 px-2 py-0.5 rounded">Capital Pagado</span>
+                            </div>
+                        </div>
+                        <div class="h-64">
+                            <canvas id="lineChart"></canvas>
+                        </div>
+                    </div>
+
+                    <!-- Gráfico de Dona (Composición Total del Gasto) -->
+                    <div class="bg-white p-5 rounded-2xl shadow-sm border border-slate-100 md:col-span-4 space-y-3 flex flex-col justify-between">
+                        <div class="border-b border-slate-100 pb-2">
+                            <h3 class="font-semibold text-sm text-slate-900 flex items-center space-x-1.5">
+                                <i data-lucide="pie-chart" class="w-4 h-4 text-indigo-600"></i>
+                                <span>Estructura de Costos</span>
+                            </h3>
+                        </div>
+                        <div class="h-44 flex items-center justify-center relative">
+                            <canvas id="doughnutChart"></canvas>
+                        </div>
+                        <div class="text-center text-xs text-slate-400 mt-2">
+                            Distribución porcentual entre capital solicitado e interés total generado.
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Tabla del Cuadro de Amortización -->
+                <div class="bg-white rounded-2xl shadow-sm border border-slate-100 overflow-hidden space-y-4">
+                    <div class="p-5 pb-2 flex flex-col sm:flex-row items-center justify-between gap-4 border-b border-slate-100">
+                        <div class="flex items-center space-x-2">
+                            <i data-lucide="table" class="w-5 h-5 text-indigo-600"></i>
+                            <h3 class="font-semibold text-base text-slate-900">Tabla de Amortización Detallada</h3>
+                        </div>
+                        <div class="flex items-center space-x-2 w-full sm:w-auto">
+                            <button onclick="downloadCSV()" class="w-full sm:w-auto flex items-center justify-center space-x-1.5 text-xs font-semibold text-slate-700 bg-slate-100 hover:bg-slate-200 transition-colors px-3.5 py-2 rounded-xl border border-slate-200/60">
+                                <i data-lucide="download" class="w-4 h-4"></i>
+                                <span>Exportar CSV</span>
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Tabla interactiva con contenedor responsivo -->
+                    <div class="overflow-x-auto max-h-96">
+                        <table class="w-full text-left border-collapse text-xs">
+                            <thead>
+                                <tr class="bg-slate-50 border-b border-slate-100 text-slate-500 font-bold uppercase tracking-wider">
+                                    <th class="py-3.5 px-4 text-center">N°</th>
+                                    <th class="py-3.5 px-4">Saldo Inicial</th>
+                                    <th class="py-3.5 px-4">Cuota</th>
+                                    <th class="py-3.5 px-4">Interés</th>
+                                    <th class="py-3.5 px-4">Capital (Principal)</th>
+                                    <th class="py-3.5 px-4" id="tableHeaderExtra">Pago Extra</th>
+                                    <th class="py-3.5 px-4">Saldo Pendiente</th>
+                                </tr>
+                            </thead>
+                            <tbody id="amortizationTableBody" class="divide-y divide-slate-100 text-slate-600 font-medium">
+                                <!-- Rellenado dinámico por Javascript -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+            </section>
+        </div>
+    </main>
+
+    <!-- Pie de página -->
+    <footer class="bg-slate-900 text-slate-500 text-xs py-6 border-t border-slate-800 mt-12">
+        <div class="max-w-7xl mx-auto px-4 text-center sm:flex sm:justify-between sm:items-center space-y-2 sm:space-y-0">
+            <p>&copy; 2026 AMORTIZA-PRO. Todos los derechos reservados. Desarrollado bajo estándares financieros internacionales.</p>
+            <div class="flex justify-center space-x-4">
+                <span class="hover:text-slate-300 transition-colors cursor-pointer">Sistemas Financieros</span>
+                <span class="hover:text-slate-300 transition-colors cursor-pointer">Términos de Uso</span>
+                <span class="hover:text-slate-300 transition-colors cursor-pointer">Política de Privacidad</span>
+            </div>
+        </div>
+    </footer>
+</div>
+
+<!-- Script de lógicas de cálculo financiero e interacción gráfica -->
+<script>
+    // Inicializar Iconos de Lucide
+    lucide.createIcons();
+
+    // Variables de persistencia para gráficos
+    let lineChart = null;
+    let doughnutChart = null;
+    let amortizationSchedule = []; // Datos de la última simulación corrida
+
+    // Descripciones de sistema dinámico
+    const descriptions = {
+        french: "<strong>Método Francés:</strong> El sistema de pago más común. Mantienes una cuota total idéntica durante todo el préstamo. Al principio pagas más intereses y menos capital, invirtiéndose a medida que avanza el plazo.",
+        german: "<strong>Método Alemán:</strong> Las cuotas de capital (amortización) son constantes durante todo el préstamo. Las cuotas totales iniciales son elevadas pero disminuyen en cada período, ya que los intereses decrecen rápidamente.",
+        american: "<strong>Método Americano:</strong> Solo pagas intereses mensualmente de manera periódica. El capital inicial completo se devuelve en un único pago al final del plazo acordado. Excelente para proyectos comerciales que esperan flujos futuros al final.",
+        flat: "<strong>Método Simple / Directo:</strong> Los intereses se calculan de manera estática en base al capital inicial para cada cuota. Esto genera pagos perfectamente equilibrados de capital e interés, pero un costo financiero global típicamente mayor."
+    };
+
+    // Escuchar cambios de sistema para actualizar descripción
+    document.getElementById('system').addEventListener('change', function(e) {
+        document.getElementById('systemDescription').innerHTML = descriptions[e.target.value] || "";
+    });
+
+    // Toggle del panel de pagos adicionales
+    function toggleExtraPayments() {
+        const container = document.getElementById('extraPaymentsContainer');
+        const chevron = document.getElementById('extraChevron');
+        if(container.classList.contains('hidden')) {
+            container.classList.remove('hidden');
+            chevron.classList.add('rotate-180');
+        } else {
+            container.classList.add('hidden');
+            chevron.classList.remove('rotate-180');
+        }
+    }
+
+    // Frecuencia Extra Toggle de inputs
+    document.getElementById('extraInterval').addEventListener('change', function(e) {
+        const container = document.getElementById('singleExtraMonthContainer');
+        if (e.target.value === '0') {
+            container.classList.remove('hidden');
+        } else {
+            container.classList.add('hidden');
+        }
+    });
+
+    // Formateador de moneda en Español - USD/COP/MXN genérico
+    const currencyFormatter = new Intl.NumberFormat('es-MX', {
+        style: 'currency',
+        currency: 'USD',
+        minimumFractionDigits: 2,
+        maximumFractionDigits: 2
+    });
+
+    // Inicializar cálculo por defecto al abrir
+    window.onload = function() {
+        calculateAmortization();
+    };
+
+    // Función Principal de Cálculo y Construcción de Estructuras Financieras
+    function calculateAmortization() {
+        // Lectura de inputs
+        const amount = parseFloat(document.getElementById('amount').value);
+        const annualRate = parseFloat(document.getElementById('interestRate').value) / 100;
+        let term = parseInt(document.getElementById('term').value);
+        const termUnit = document.getElementById('termUnit').value;
+        const frequency = parseInt(document.getElementById('frequency').value);
+        const system = document.getElementById('system').value;
+
+        // Ajustar plazo si está expresado en años
+        const totalPeriods = termUnit === 'years' ? term * frequency : term;
+
+        // Configuración de pagos extras
+        const extraAmountInput = parseFloat(document.getElementById('extraAmount').value) || 0;
+        const extraInterval = parseInt(document.getElementById('extraInterval').value);
+        const extraStartMonth = parseInt(document.getElementById('extraStartMonth').value) || 12;
+
+        // Limpieza de datos
+        amortizationSchedule = [];
+        
+        // Tasa de interés periódica
+        const periodicRate = annualRate / frequency;
+
+        let remainingBalance = amount;
+        let currentPeriod = 1;
+        let totalInterestPaid = 0;
+        let totalCapitalPaid = 0;
+
+        // Precalculo de cuota fija para Francés
+        let constantFrenchPayment = 0;
+        if (system === 'french') {
+            if (periodicRate === 0) {
+                constantFrenchPayment = amount / totalPeriods;
+            } else {
+                constantFrenchPayment = amount * (periodicRate * Math.pow(1 + periodicRate, totalPeriods)) / (Math.pow(1 + periodicRate, totalPeriods) - 1);
+            }
+        }
+
+        // Precalculo de capital constante para Alemán
+        const constantGermanCapital = amount / totalPeriods;
+
+        // Bucle principal de construcción de la amortización
+        while (remainingBalance > 0.01 && currentPeriod <= 600) { // Limitador de seguridad a 600 períodos
+            const initialBalance = remainingBalance;
+            let interestPayment = 0;
+            let principalPayment = 0;
+            let extraPayment = 0;
+
+            // Evaluación de intereses
+            if (system === 'flat') {
+                // Simple o Directo calcula intereses basándose en capital original
+                interestPayment = amount * periodicRate;
+            } else {
+                interestPayment = initialBalance * periodicRate;
+            }
+
+            // Asegurar redondeo o eliminación de microvalores
+            interestPayment = Math.max(0, Math.round(interestPayment * 100) / 100);
+
+            // Cálculo según sistema seleccionado
+            if (system === 'french') {
+                principalPayment = constantFrenchPayment - interestPayment;
+            } else if (system === 'german') {
+                principalPayment = constantGermanCapital;
+            } else if (system === 'american') {
+                if (currentPeriod < totalPeriods) {
+                    principalPayment = 0;
+                } else {
+                    principalPayment = amount;
+                }
+            } else if (system === 'flat') {
+                principalPayment = amount / totalPeriods;
+            }
+
+            // Validar que no amortice más del balance disponible antes de aplicar extra
+            if (principalPayment > initialBalance) {
+                principalPayment = initialBalance;
+            }
+
+            // Cálculo de pagos extras programados
+            const containerActive = !document.getElementById('extraPaymentsContainer').classList.contains('hidden');
+            if (containerActive && extraAmountInput > 0) {
+                if (extraInterval === 0) { // Pago único
+                    if (currentPeriod === extraStartMonth) {
+                        extraPayment = extraAmountInput;
+                    }
+                } else { // Pago recurrente
+                    if (currentPeriod % extraInterval === 0) {
+                        extraPayment = extraAmountInput;
+                    }
+                }
+            }
+
+            // No permitir un pago extra que supere la deuda restante tras el pago principal ordinario
+            const remainingTemp = initialBalance - principalPayment;
+            if (extraPayment > remainingTemp) {
+                extraPayment = remainingTemp;
+            }
+
+            // Cuota Total Periódica de este mes
+            let totalMonthlyPayment = principalPayment + interestPayment + extraPayment;
+
+            // Saldo restante tras pagos ordinarios y extraordinarios
+            remainingBalance = initialBalance - principalPayment - extraPayment;
+            if (remainingBalance < 0.05) remainingBalance = 0; // Corrección de colas de precisión decimal
+
+            totalInterestPaid += interestPayment;
+            totalCapitalPaid += (principalPayment + extraPayment);
+
+            // Registrar registro
+            amortizationSchedule.push({
+                period: currentPeriod,
+                initialBalance: initialBalance,
+                payment: totalMonthlyPayment,
+                interest: interestPayment,
+                principal: principalPayment,
+                extra: extraPayment,
+                finalBalance: remainingBalance,
+                accumulatedInterest: totalInterestPaid,
+                accumulatedCapital: totalCapitalPaid
+            });
+
+            // Si ya liquidamos el capital completo, detenemos el proceso
+            if (remainingBalance <= 0) {
+                break;
+            }
+
+            currentPeriod++;
+        }
+
+        // Renderizado de Resultados en Interfaz
+        renderSummaryCards(amount, totalInterestPaid, totalCapitalPaid, amortizationSchedule);
+        renderAmortizationTable(amortizationSchedule);
+        renderCharts(amount, amortizationSchedule);
+        setupTimelineSlider(amortizationSchedule);
+    }
+
+    // Renderizar Tarjetas Resumen de KPIs
+    function renderSummaryCards(originalAmount, totalInterest, totalPaid, schedule) {
+        // Cuota periódica típica (Tomamos la primera para fines informativos)
+        const firstPayment = schedule.length > 0 ? schedule[0].payment : 0;
+        const system = document.getElementById('system').value;
+        
+        if (system === 'german') {
+            document.getElementById('statPayment').innerText = currencyFormatter.format(firstPayment);
+            document.getElementById('statFreqLabel').innerText = "Cuota inicial (Descendente)";
+        } else if (system === 'american') {
+            document.getElementById('statPayment').innerText = currencyFormatter.format(firstPayment);
+            document.getElementById('statFreqLabel').innerText = "Cuota periódica interés";
+        } else {
+            document.getElementById('statPayment').innerText = currencyFormatter.format(firstPayment);
+            document.getElementById('statFreqLabel').innerText = "Cuota fija periódica";
+        }
+
+        document.getElementById('statInterest').innerText = currencyFormatter.format(totalInterest);
+        
+        const interestPercentage = originalAmount > 0 ? (totalInterest / originalAmount) * 100 : 0;
+        document.getElementById('statInterestRatio').innerText = `${interestPercentage.toFixed(1)}% del capital original`;
+
+        document.getElementById('statTotalPaid').innerText = currencyFormatter.format(originalAmount + totalInterest);
+        document.getElementById('statRealTerm').innerText = schedule.length;
+        document.getElementById('statRealTermUnit').innerText = `Períodos totales de pago`;
+    }
+
+    // Generar Tabla HTML Dinámica
+    function renderAmortizationTable(schedule) {
+        const tableBody = document.getElementById('amortizationTableBody');
+        tableBody.innerHTML = '';
+
+        schedule.forEach(row => {
+            const tr = document.createElement('tr');
+            tr.className = "hover:bg-slate-50 transition-colors border-b border-slate-100";
+
+            tr.innerHTML = `
+                <td class="py-3 px-4 text-center font-bold text-slate-400">${row.period}</td>
+                <td class="py-3 px-4">${currencyFormatter.format(row.initialBalance)}</td>
+                <td class="py-3 px-4 font-semibold text-slate-900">${currencyFormatter.format(row.payment)}</td>
+                <td class="py-3 px-4 text-rose-600">${currencyFormatter.format(row.interest)}</td>
+                <td class="py-3 px-4 text-emerald-600">${currencyFormatter.format(row.principal)}</td>
+                <td class="py-3 px-4 text-indigo-600">${row.extra > 0 ? currencyFormatter.format(row.extra) : '-'}</td>
+                <td class="py-3 px-4 font-bold text-slate-800">${currencyFormatter.format(row.finalBalance)}</td>
+            `;
+            tableBody.appendChild(tr);
+        });
+    }
+
+    // Configuración y Gestión de la Escala Gráfica (Slider / Timeline)
+    function setupTimelineSlider(schedule) {
+        const slider = document.getElementById('timelineSlider');
+        const totalPeriods = schedule.length;
+        
+        slider.min = 1;
+        slider.max = totalPeriods;
+        slider.value = 1;
+
+        // Actualizar etiquetas visuales de la línea de tiempo
+        document.getElementById('sliderEndpoint').innerText = `Fin (Mes ${totalPeriods})`;
+        document.getElementById('sliderMidpoint').innerText = `Mes ${Math.ceil(totalPeriods/2)}`;
+        
+        // Forzar actualización al primer mes
+        updateTimelineScrubber(1);
+    }
+
+    // Evento de arrastre sobre el slider de la Escala Gráfica
+    function updateTimelineScrubber(val) {
+        const index = parseInt(val) - 1;
+        const schedule = amortizationSchedule;
+
+        if(!schedule || schedule.length === 0 || !schedule[index]) return;
+
+        const periodData = schedule[index];
+        const originalAmount = parseFloat(document.getElementById('amount').value);
+
+        // Actualizar título de estado
+        document.getElementById('timelineScrubberStatus').innerText = `Período seleccionado: ${periodData.period} de ${schedule.length}`;
+
+        // Calcular porcentajes
+        const pctPending = (periodData.finalBalance / originalAmount) * 100;
+        const pctCapitalPaid = (periodData.accumulatedCapital / originalAmount) * 100;
+        const pctInterestPaid = (periodData.accumulatedInterest / originalAmount) * 100;
+
+        // Actualizar campos e indicadores dinámicos
+        document.getElementById('scrubPending').innerText = currencyFormatter.format(periodData.finalBalance);
+        document.getElementById('scrubBarPending').style.width = `${pctPending.toFixed(2)}%`;
+
+        document.getElementById('scrubCapitalPaid').innerText = currencyFormatter.format(periodData.accumulatedCapital);
+        document.getElementById('scrubCapitalPercent').innerText = `${pctCapitalPaid.toFixed(1)}% del capital amortizado`;
+
+        document.getElementById('scrubInterestPaid').innerText = currencyFormatter.format(periodData.accumulatedInterest);
+        document.getElementById('scrubInterestPercent').innerText = `${pctInterestPaid.toFixed(1)}% coste acumulado`;
+
+        document.getElementById('scrubMonthlyPayment').innerText = currencyFormatter.format(periodData.payment);
+        document.getElementById('scrubPaymentBreakdown').innerText = `C: ${currencyFormatter.format(periodData.principal)} | I: ${currencyFormatter.format(periodData.interest)} ${periodData.extra > 0 ? '| Ex: ' + currencyFormatter.format(periodData.extra) : ''}`;
+    }
+
+    // Inicializar y Renderizar Gráficos con Chart.js
+    function renderCharts(capital, schedule) {
+        const labels = schedule.map(row => `${row.period}`);
+        const balances = schedule.map(row => row.finalBalance);
+        const accumulatedCapital = schedule.map(row => row.accumulatedCapital);
+        
+        // Destrucción previa de gráficos para evitar superposiciones en re-cálculos
+        if (lineChart) lineChart.destroy();
+        if (doughnutChart) doughnutChart.destroy();
+
+        // Gráfico de Líneas - Evolución
+        const ctxLine = document.getElementById('lineChart').getContext('2d');
+        lineChart = new Chart(ctxLine, {
+            type: 'line',
+            data: {
+                labels: labels,
+                datasets: [
+                    {
+                        label: 'Saldo Pendiente',
+                        data: balances,
+                        borderColor: '#4f46e5', // Indigo
+                        backgroundColor: 'rgba(79, 70, 229, 0.05)',
+                        borderWidth: 3,
+                        fill: true,
+                        tension: 0.1,
+                        pointRadius: labels.length > 50 ? 0 : 2
+                    },
+                    {
+                        label: 'Capital Pagado Acumulado',
+                        data: accumulatedCapital,
+                        borderColor: '#10b981', // Emerald
+                        backgroundColor: 'transparent',
+                        borderWidth: 2.5,
+                        borderDash: [5, 5],
+                        tension: 0.1,
+                        pointRadius: labels.length > 50 ? 0 : 2
+                    }
+                ]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: {
+                        display: false
+                    },
+                    tooltip: {
+                        backgroundColor: '#0f172a',
+                        titleColor: '#fff',
+                        bodyColor: '#e2e8f0',
+                        padding: 12,
+                        cornerRadius: 8,
+                        callbacks: {
+                            label: function(context) {
+                                let label = context.dataset.label || '';
+                                if (label) {
+                                    label += ': ';
+                                }
+                                if (context.parsed.y !== null) {
+                                    label += currencyFormatter.format(context.parsed.y);
+                                }
+                                return label;
+                            }
+                        }
+                    }
+                },
+                scales: {
+                    x: {
+                        grid: {
+                            display: false
+                        },
+                        ticks: {
+                            maxTicksLimit: 12,
+                            color: '#64748b'
+                        }
+                    },
+                    y: {
+                        grid: {
+                            color: '#f1f5f9'
+                        },
+                        ticks: {
+                            color: '#64748b',
+                            callback: function(value) {
+                                return currencyFormatter.format(value);
+                            }
+                        }
+                    }
+                }
+            }
+        });
+
+        // Gráfico de Dona - Estructura de Costos
+        const totalInterest = schedule[schedule.length - 1].accumulatedInterest;
+        const ctxDoughnut = document.getElementById('doughnutChart').getContext('2d');
+        doughnutChart = new Chart(ctxDoughnut, {
+            type: 'doughnut',
+            data: {
+                labels: ['Capital Solicitado', 'Intereses Totales'],
+                datasets: [{
+                    data: [capital, totalInterest],
+                    backgroundColor: ['#4f46e5', '#f43f5e'],
+                    borderWidth: 2,
+                    borderColor: '#ffffff'
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: {
+                        position: 'bottom',
+                        labels: {
+                            boxWidth: 12,
+                            color: '#334155',
+                            font: {
+                                size: 11,
+                                weight: 'bold'
+                            }
+                        }
+                    },
+                    tooltip: {
+                        callbacks: {
+                            label: function(context) {
+                                const value = context.parsed;
+                                const total = context.dataset.data.reduce((a, b) => a + b, 0);
+                                const percentage = total > 0 ? ((value / total) * 100).toFixed(1) : 0;
+                                return `${context.label}: ${currencyFormatter.format(value)} (${percentage}%)`;
+                            }
+                        }
+                    }
+                },
+                cutout: '70%'
+            }
+        });
+    }
+
+    // Descarga directa a formato CSV estructurado
+    function downloadCSV() {
+        if (amortizationSchedule.length === 0) return;
+
+        let csvContent = "data:text/csv;charset=utf-8,\uFEFF"; // BOM para acentos en Excel
+        csvContent += "N,Saldo Inicial,Cuota Total,Interes Pagado,Capital Amortizado,Pago Extraordinario,Saldo Pendiente\r\n";
+
+        amortizationSchedule.forEach(row => {
+            const line = [
+                row.period,
+                row.initialBalance.toFixed(2),
+                row.payment.toFixed(2),
+                row.interest.toFixed(2),
+                row.principal.toFixed(2),
+                row.extra.toFixed(2),
+                row.finalBalance.toFixed(2)
+            ].join(",");
+            csvContent += line + "\r\n";
+        });
+
+        // Creación de enlace de descarga virtual
+        const encodedUri = encodeURI(csvContent);
+        const link = document.createElement("a");
+        link.setAttribute("href", encodedUri);
+        link.setAttribute("download", `amortizacion_prestamo_${document.getElementById('system').value}.csv`);
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+    }
+</script>
