@@ -1,0 +1,937 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>BanEcuador - Simulador de Amortización Profesional</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Chart.js para gráficos avanzados -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <!-- Font Awesome para iconografía corporativa -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap');
+        body {
+            font-family: 'Plus Jakarta Sans', sans-serif;
+        }
+        /* Scrollbar personalizado para tablas densas de datos */
+        .custom-scrollbar::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        .custom-scrollbar::-webkit-scrollbar-track {
+            background: #f1f5f9;
+        }
+        .custom-scrollbar::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 4px;
+        }
+        .custom-scrollbar::-webkit-scrollbar-thumb:hover {
+            background: #94a3b8;
+        }
+    </style>
+</head>
+<body class="bg-[#f8fafc] text-slate-900 min-h-screen flex flex-col justify-between">
+
+    <!-- Header Corporativo / Panel de Control Superior -->
+    <header class="bg-emerald-950 text-white shadow-xl border-b border-emerald-800 sticky top-0 z-40">
+        <div class="max-w-7xl mx-auto px-4 py-4 sm:px-6 lg:px-8 flex flex-col md:flex-row justify-between items-center gap-4">
+            <div class="flex items-center gap-3">
+                <div class="bg-gradient-to-tr from-emerald-500 to-teal-600 p-2.5 rounded-xl shadow-md shadow-emerald-500/20">
+                    <i class="fa-solid fa-landmark text-xl text-white"></i>
+                </div>
+                <div>
+                    <h1 class="text-xl font-extrabold tracking-tight flex items-center gap-2">
+                        BanEcuador <span class="text-[10px] bg-emerald-500/20 text-emerald-400 px-2.5 py-0.5 rounded-full border border-emerald-500/30 uppercase tracking-wider font-semibold">Simulador v3.0</span>
+                    </h1>
+                    <p class="text-[10px] text-slate-300 font-medium">Analítica avanzada de crédito, amortización y educación financiera</p>
+                </div>
+            </div>
+            <!-- Selector de Activo / Atajo rápido -->
+            <div class="flex items-center gap-2 bg-emerald-900 px-3 py-1.5 rounded-xl border border-emerald-800 text-xs text-slate-300">
+                <span class="font-bold text-slate-300">Activo sugerido:</span>
+                <select id="preset-activo" onchange="aplicarPresetActivo()" class="bg-transparent border-none text-yellow-400 font-bold focus:ring-0 cursor-pointer">
+                    <option value="vehiculo">🚗 Auto Joven ($15,000 | 12.5% | 48m)</option>
+                    <option value="estudios">🎓 Crédito Educativo ($8,000 | 8.5% | 36m)</option>
+                    <option value="vivienda">🏡 Vivienda Inicial ($85,000 | 7.2% | 120m)</option>
+                    <option value="emprende">🚀 Emprendimiento ($5,000 | 14.0% | 24m)</option>
+                </select>
+            </div>
+        </div>
+    </header>
+
+    <!-- Dashboard Principal -->
+    <main class="max-w-7xl mx-auto px-4 py-8 sm:px-6 lg:px-8 flex-1 w-full space-y-8">
+        
+        <!-- Grid de Controles y KPIs de Entrada -->
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-8">
+            
+            <!-- Columna de Entradas Financieras (4/12) -->
+            <div class="lg:col-span-4 bg-white rounded-2xl p-6 shadow-sm border border-slate-200/80 space-y-6">
+                <div>
+                    <h3 class="text-sm font-bold text-slate-900 uppercase tracking-wider flex items-center gap-2">
+                        <i class="fa-solid fa-sliders text-emerald-600"></i> Estructurar Crédito
+                    </h3>
+                    <p class="text-xs text-slate-500 mt-0.5">Modifique los parámetros para recalcular el escenario instantáneamente.</p>
+                </div>
+
+                <form id="pro-form" class="space-y-4" onsubmit="event.preventDefault(); calcularAmortizacionPro();">
+                    
+                    <!-- Nombre del Bien o Activo -->
+                    <div class="space-y-1.5">
+                        <label for="inp-nombre-bien" class="text-xs font-bold text-slate-700 uppercase tracking-wide">Nombre del Bien / Activo</label>
+                        <div class="flex gap-2">
+                            <span class="bg-slate-100 border border-slate-200 rounded-lg px-3 py-2 text-xs font-bold flex items-center text-slate-500">
+                                <i class="fa-solid fa-tag text-emerald-600"></i>
+                            </span>
+                            <input type="text" id="inp-nombre-bien" value="Auto Joven" oninput="calcularAmortizacionPro()"
+                                class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-lg text-xs font-bold text-slate-900 focus:ring-1 focus:ring-emerald-500 focus:outline-none"
+                                placeholder="Ej. Computadora, Bicicleta, Instrumento">
+                        </div>
+                    </div>
+
+                    <!-- Monto del Préstamo -->
+                    <div class="space-y-1.5">
+                        <div class="flex justify-between items-center">
+                            <label for="inp-monto" class="text-xs font-bold text-slate-700 uppercase tracking-wide">Monto del Préstamo</label>
+                            <span class="text-xs font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded" id="lbl-monto">--</span>
+                        </div>
+                        <div class="flex gap-2">
+                            <span class="bg-slate-100 border border-slate-200 rounded-lg px-3 py-2 text-xs font-bold flex items-center text-slate-500">$</span>
+                            <input type="number" id="inp-monto" value="15000" min="500" max="1000000" step="500"
+                                class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-lg text-xs font-bold text-slate-900 focus:ring-1 focus:ring-emerald-500 focus:outline-none"
+                                oninput="syncForm('inp-monto', 'rng-monto')">
+                        </div>
+                        <input type="range" id="rng-monto" min="1000" max="150000" step="1000" value="15000" 
+                            class="w-full h-1 bg-slate-200 rounded-lg appearance-none cursor-pointer accent-emerald-600"
+                            oninput="syncForm('rng-monto', 'inp-monto')">
+                    </div>
+
+                    <!-- Tasa de Interés -->
+                    <div class="space-y-1.5">
+                        <div class="flex justify-between items-center">
+                            <label for="inp-tasa" class="text-xs font-bold text-slate-700 uppercase tracking-wide">Tasa Anual Nominal (T.N.A.)</label>
+                            <span class="text-xs font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded" id="lbl-tasa">--</span>
+                        </div>
+                        <div class="flex gap-2">
+                            <span class="bg-slate-100 border border-slate-200 rounded-lg px-3 py-2 text-xs font-bold flex items-center text-slate-500">%</span>
+                            <input type="number" id="inp-tasa" value="12.5" min="0" max="50" step="0.1"
+                                class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-lg text-xs font-bold text-slate-900 focus:ring-1 focus:ring-emerald-500 focus:outline-none"
+                                oninput="syncForm('inp-tasa', 'rng-tasa')">
+                        </div>
+                        <input type="range" id="rng-tasa" min="1" max="30" step="0.1" value="12.5" 
+                            class="w-full h-1 bg-slate-200 rounded-lg appearance-none cursor-pointer accent-emerald-600"
+                            oninput="syncForm('rng-tasa', 'inp-tasa')">
+                    </div>
+
+                    <!-- Plazo de Pago -->
+                    <div class="space-y-1.5">
+                        <div class="flex justify-between items-center">
+                            <label for="inp-plazo" class="text-xs font-bold text-slate-700 uppercase tracking-wide">Plazo Financiero</label>
+                            <span class="text-xs font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded" id="lbl-plazo">--</span>
+                        </div>
+                        <div class="flex gap-2">
+                            <input type="number" id="inp-plazo" value="48" min="2" max="360" step="1"
+                                class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-lg text-xs font-bold text-slate-900 focus:ring-1 focus:ring-emerald-500 focus:outline-none"
+                                oninput="syncForm('inp-plazo', 'rng-plazo')">
+                            <select id="inp-unidad" onchange="calcularAmortizacionPro()"
+                                class="bg-slate-100 border border-slate-200 rounded-lg px-2 text-xs font-bold text-slate-600 focus:outline-none">
+                                <option value="meses" selected>Meses</option>
+                                <option value="anos">Años</option>
+                            </select>
+                        </div>
+                        <input type="range" id="rng-plazo" min="6" max="120" step="1" value="48" 
+                            class="w-full h-1 bg-slate-200 rounded-lg appearance-none cursor-pointer accent-emerald-600"
+                            oninput="syncForm('rng-plazo', 'inp-plazo')">
+                    </div>
+
+                    <!-- Abono Extraordinario Mensual -->
+                    <div class="space-y-1.5 bg-emerald-50/40 p-3 rounded-xl border border-emerald-100/70">
+                        <div class="flex justify-between items-center">
+                            <label for="inp-abono" class="text-xs font-bold text-emerald-900 uppercase tracking-wide flex items-center gap-1">
+                                <i class="fa-solid fa-rocket text-emerald-600"></i> Abono Extra Recurrente ($)
+                            </label>
+                            <input type="number" id="inp-abono" value="0" min="0" max="10000" step="10"
+                                class="w-20 px-1.5 py-0.5 bg-white border border-slate-200 rounded text-right text-xs font-bold text-emerald-700 focus:outline-none"
+                                oninput="syncForm('inp-abono', 'rng-abono')">
+                        </div>
+                        <input type="range" id="rng-abono" min="0" max="1000" step="25" value="0" 
+                            class="w-full h-1 bg-slate-200 rounded-lg appearance-none cursor-pointer accent-emerald-600"
+                            oninput="syncForm('rng-abono', 'inp-abono')">
+                    </div>
+
+                    <!-- Estructura de Amortización & Gracia -->
+                    <div class="grid grid-cols-2 gap-3">
+                        <div class="space-y-1">
+                            <label for="sel-sistema" class="block text-[10px] font-bold text-slate-600 uppercase">Sistema</label>
+                            <select id="sel-sistema" onchange="calcularAmortizacionPro()"
+                                class="w-full px-2 py-2 bg-slate-50 border border-slate-200 rounded-lg text-xs font-semibold text-slate-800 focus:ring-1 focus:ring-emerald-500 focus:outline-none cursor-pointer">
+                                <option value="frances" selected>Francés (Cuota Fija)</option>
+                                <option value="aleman">Alemán (Amort. Fija)</option>
+                                <option value="americano">Americano (Intereses)</option>
+                            </select>
+                        </div>
+                        <div class="space-y-1">
+                            <label for="inp-gracia" class="block text-[10px] font-bold text-slate-600 uppercase">Meses de Gracia</label>
+                            <div class="flex gap-1">
+                                <input type="number" id="inp-gracia" value="0" min="0" max="12" oninput="calcularAmortizacionPro()"
+                                    class="w-12 px-1.5 py-2 bg-slate-50 border border-slate-200 rounded-lg text-center text-xs font-bold text-slate-800 focus:outline-none">
+                                <select id="sel-tipo-gracia" onchange="calcularAmortizacionPro()"
+                                    class="w-full px-1 py-2 bg-slate-50 border border-slate-200 rounded-lg text-[10px] font-semibold text-slate-700 focus:outline-none">
+                                    <option value="parcial" selected>Parcial</option>
+                                    <option value="total">Total</option>
+                                </select>
+                            </div>
+                        </div>
+                    </div>
+                </form>
+
+                <!-- Cuadro Informativo de Sistemas -->
+                <div class="bg-slate-50 rounded-xl p-3 text-[10px] text-slate-500 space-y-1 border border-slate-100">
+                    <span class="font-bold text-slate-700 block">Diferencias de Sistemas:</span>
+                    <p>• <strong>Francés:</strong> Pagos estables. Ideal para presupuestar.</p>
+                    <p>• <strong>Alemán:</strong> Cuotas descendentes. Se pagan menos intereses totales.</p>
+                    <p>• <strong>Americano:</strong> Solo pagas interés cada mes; el capital se devuelve íntegro al final.</p>
+                </div>
+            </div>
+
+            <!-- Columna de Gráficos e Indicadores Clave (8/12) -->
+            <div class="lg:col-span-8 flex flex-col justify-between gap-6">
+                
+                <!-- KPIs Dinámicos -->
+                <div class="grid grid-cols-1 sm:grid-cols-4 gap-4">
+                    <!-- Pago Mensual Promedio -->
+                    <div class="bg-white p-4 rounded-xl border border-slate-200 shadow-sm flex items-center gap-3">
+                        <div class="p-2.5 bg-emerald-50 text-emerald-600 rounded-lg text-base w-10 h-10 flex items-center justify-center">
+                            <i class="fa-solid fa-money-bill-wave"></i>
+                        </div>
+                        <div>
+                            <span class="text-[9px] text-slate-400 block font-bold uppercase tracking-wider">Pago Mensual</span>
+                            <span class="text-base font-extrabold text-slate-900" id="kpi-cuota">--</span>
+                        </div>
+                    </div>
+
+                    <!-- Intereses Totales -->
+                    <div class="bg-white p-4 rounded-xl border border-slate-200 shadow-sm flex items-center gap-3">
+                        <div class="p-2.5 bg-rose-50 text-rose-600 rounded-lg text-base w-10 h-10 flex items-center justify-center">
+                            <i class="fa-solid fa-percent"></i>
+                        </div>
+                        <div>
+                            <span class="text-[9px] text-slate-400 block font-bold uppercase tracking-wider">Total Interés</span>
+                            <span class="text-base font-extrabold text-rose-600" id="kpi-interes">--</span>
+                        </div>
+                    </div>
+
+                    <!-- Plazo Efectivo de Pago -->
+                    <div class="bg-white p-4 rounded-xl border border-slate-200 shadow-sm flex items-center gap-3">
+                        <div class="p-2.5 bg-teal-50 text-teal-600 rounded-lg text-base w-10 h-10 flex items-center justify-center">
+                            <i class="fa-solid fa-calendar-alt"></i>
+                        </div>
+                        <div>
+                            <span class="text-[9px] text-slate-400 block font-bold uppercase tracking-wider">Plazo Real</span>
+                            <span class="text-base font-extrabold text-teal-600" id="kpi-plazo">--</span>
+                        </div>
+                    </div>
+
+                    <!-- Costo Total del Crédito -->
+                    <div class="bg-white p-4 rounded-xl border border-slate-200 shadow-sm flex items-center gap-3">
+                        <div class="p-2.5 bg-emerald-950 text-yellow-400 rounded-lg text-base w-10 h-10 flex items-center justify-center">
+                            <i class="fa-solid fa-hand-holding-dollar"></i>
+                        </div>
+                        <div>
+                            <span class="text-[9px] text-slate-400 block font-bold uppercase tracking-wider">Desembolso Total</span>
+                            <span class="text-base font-extrabold text-slate-900" id="kpi-total">--</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Bloque de Gráficos Duales -->
+                <div class="grid grid-cols-1 md:grid-cols-12 gap-4 flex-1">
+                    
+                    <!-- Gráfico Principal de Trayectoria (65%) -->
+                    <div class="md:col-span-8 bg-white rounded-xl p-5 border border-slate-200 shadow-sm flex flex-col justify-between">
+                        <div class="flex justify-between items-center mb-2">
+                            <span class="text-[10px] font-bold text-slate-500 uppercase tracking-wider" id="lbl-titulo-grafico">Curva de Desapalancamiento</span>
+                            <span class="text-[9px] bg-slate-100 text-slate-700 px-2 py-0.5 rounded font-bold uppercase" id="badge-sistema-visual">--</span>
+                        </div>
+                        <div class="relative flex-1" style="min-height: 200px;">
+                            <canvas id="chartDeuda"></canvas>
+                        </div>
+                    </div>
+
+                    <!-- Gráfico de Pastel de Composición del Costo (35%) -->
+                    <div class="md:col-span-4 bg-white rounded-xl p-5 border border-slate-200 shadow-sm flex flex-col justify-between">
+                        <span class="text-[10px] font-bold text-slate-500 uppercase tracking-wider mb-2">Composición del Pago</span>
+                        <div class="relative flex-1 flex items-center justify-center" style="min-height: 160px;">
+                            <canvas id="chartComposicion"></canvas>
+                        </div>
+                        <div class="text-[10px] text-slate-400 text-center mt-2" id="txt-eficiencia">
+                            --
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Comparador de Escenarios Rápido -->
+                <div class="bg-emerald-950 text-slate-200 p-4 rounded-xl flex flex-col sm:flex-row justify-between items-center gap-4 border border-emerald-900">
+                    <div class="space-y-1">
+                        <h4 class="text-xs font-bold text-white uppercase tracking-wider flex items-center gap-1.5">
+                            <i class="fa-solid fa-copy text-yellow-400"></i> Comparación de Escenarios Financieros
+                        </h4>
+                        <p class="text-[10px] text-slate-400">Guarda la simulación actual y modifique variables para contrastar el impacto.</p>
+                    </div>
+                    <div class="flex items-center gap-3">
+                        <button onclick="guardarEscenario('A')" class="bg-emerald-600 hover:bg-emerald-500 text-white text-[10px] font-bold px-3 py-1.5 rounded-lg transition-all">
+                            Fijar Escenario A
+                        </button>
+                        <button onclick="guardarEscenario('B')" class="bg-teal-600 hover:bg-teal-500 text-white text-[10px] font-bold px-3 py-1.5 rounded-lg transition-all">
+                            Fijar Escenario B
+                        </button>
+                        <button onclick="mostrarComparador()" class="bg-emerald-900 hover:bg-emerald-800 text-slate-200 text-[10px] font-bold px-3.5 py-1.5 rounded-lg transition-all border border-emerald-800">
+                            Ver Comparativa <span class="bg-yellow-500 text-slate-900 text-[8px] px-1.5 rounded-full ml-1" id="escenarios-count">0/2</span>
+                        </button>
+                    </div>
+                </div>
+
+            </div>
+        </div>
+
+        <!-- Tabla de Amortización Estilo Reporte Financiero -->
+        <div class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
+            <div class="px-6 py-5 border-b border-slate-100 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
+                <div>
+                    <h3 class="text-sm font-bold text-slate-900 uppercase tracking-wider flex items-center gap-2" id="lbl-titulo-tabla">
+                        <i class="fa-solid fa-file-invoice-dollar text-emerald-600"></i> Tabla de Desarrollo del Crédito
+                    </h3>
+                    <p class="text-xs text-slate-500 mt-0.5">Calendario de pagos detallado mes por mes con desglose exacto de obligaciones.</p>
+                </div>
+                
+                <!-- Acciones de Descarga e Impresión -->
+                <div class="flex items-center gap-2">
+                    <button onclick="descargarCSV()" class="bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-bold px-3.5 py-2 rounded-xl transition-all border border-slate-200 flex items-center gap-1.5">
+                        <i class="fa-solid fa-file-excel text-emerald-600"></i> Exportar CSV
+                    </button>
+                    <button onclick="window.print()" class="bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-bold px-3.5 py-2 rounded-xl transition-all border border-slate-200 flex items-center gap-1.5">
+                        <i class="fa-solid fa-print"></i> Imprimir Reporte
+                    </button>
+                </div>
+            </div>
+
+            <!-- Estructura de la Tabla -->
+            <div class="overflow-x-auto custom-scrollbar">
+                <table class="min-w-full divide-y divide-slate-100 text-xs">
+                    <thead class="bg-slate-50 font-bold text-slate-500 uppercase tracking-wider">
+                        <tr>
+                            <th scope="col" class="px-6 py-3.5 text-left font-bold text-slate-600">Mes</th>
+                            <th scope="col" class="px-6 py-3.5 text-right font-bold text-slate-600">Saldo de Entrada</th>
+                            <th scope="col" class="px-6 py-3.5 text-right font-bold text-slate-600">Cuota Base</th>
+                            <th scope="col" class="px-6 py-3.5 text-right font-bold text-rose-600">Interés</th>
+                            <th scope="col" class="px-6 py-3.5 text-right font-bold text-blue-600">Abono Capital</th>
+                            <th scope="col" class="px-6 py-3.5 text-right font-bold text-emerald-600">Abono Extra</th>
+                            <th scope="col" class="px-6 py-3.5 text-right font-bold text-slate-700">Pago Total</th>
+                            <th scope="col" class="px-6 py-3.5 text-right font-bold text-slate-600">Saldo Pendiente</th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-slate-100 text-slate-700 font-medium" id="tabla-pro-cuerpo">
+                        <!-- Rellenado dinámico por JS -->
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+    </main>
+
+    <!-- Modal para Comparación de Escenarios -->
+    <div id="modal-comparativo" class="hidden fixed inset-0 bg-slate-950/75 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl w-full max-w-4xl max-h-[90vh] overflow-y-auto p-6 sm:p-8 shadow-2xl border border-slate-200 flex flex-col justify-between">
+            <div class="flex justify-between items-center border-b border-slate-100 pb-4 mb-6">
+                <div>
+                    <h3 class="text-base font-bold text-slate-900 uppercase tracking-wide flex items-center gap-2">
+                        <i class="fa-solid fa-columns text-emerald-600"></i> Comparación de Escenarios Guardados
+                    </h3>
+                    <p class="text-xs text-slate-500">Contraste de viabilidad y costos financieros de las simulaciones fijadas.</p>
+                </div>
+                <button onclick="cerrarComparador()" class="p-2 text-slate-400 hover:text-slate-600 rounded-lg">
+                    <i class="fa-solid fa-xmark text-lg"></i>
+                </button>
+            </div>
+
+            <!-- Tabla Comparativa -->
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6" id="comparador-contenido">
+                <!-- Se inyecta dinámicamente -->
+            </div>
+
+            <div class="flex justify-end gap-3 mt-8 border-t border-slate-100 pt-4">
+                <button onclick="limpiarEscenarios()" class="bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-bold px-4 py-2.5 rounded-xl transition-all">
+                    Reiniciar Escenarios
+                </button>
+                <button onclick="cerrarComparador()" class="bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold px-5 py-2.5 rounded-xl transition-all">
+                    Cerrar
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Toast de Notificación Flotante -->
+    <div id="toast-notif" class="hidden fixed bottom-6 right-6 bg-slate-900 text-white text-xs px-4 py-3 rounded-xl shadow-2xl flex items-center gap-2 z-50 animate-bounce">
+        <i class="fa-solid fa-circle-check text-emerald-400"></i>
+        <span id="toast-notif-texto">Operación completada</span>
+    </div>
+
+    <!-- Footer -->
+    <footer class="bg-emerald-950 text-slate-400 border-t border-emerald-900 py-6 text-center text-xs">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col md:flex-row justify-between items-center gap-4">
+            <div>
+                <p class="font-semibold text-white">&copy; 2026 BanEcuador.</p>
+                <p class="text-slate-300 mt-0.5">Uso educativo de análisis de pasivos y créditos. Sin compromiso comercial real.</p>
+            </div>
+            <div class="flex gap-4">
+                <span class="text-slate-400">Herramienta Didáctica de Matemáticas Financieras</span>
+            </div>
+        </div>
+    </footer>
+
+    <!-- Lógica de Operación Profesional -->
+    <script>
+        // Instancias gráficas de Chart.js
+        let chartDeudaInstancia = null;
+        let chartComposicionInstancia = null;
+
+        // Variables de Escenarios
+        let escenarioA = null;
+        let escenarioB = null;
+
+        // Formateador de moneda profesional
+        const currencyFormatter = new Intl.NumberFormat('es-US', {
+            style: 'currency',
+            currency: 'USD',
+            minimumFractionDigits: 2,
+            maximumFractionDigits: 2
+        });
+
+        // Sincronizador de controles deslizantes con inputs exactos
+        function syncForm(origenId, destinoId) {
+            const origenVal = parseFloat(document.getElementById(origenId).value) || 0;
+            document.getElementById(destinoId).value = origenVal;
+            calcularAmortizacionPro();
+        }
+
+        // Aplica plantillas de configuración recomendadas para activos saludables
+        function aplicarPresetActivo() {
+            const activo = document.getElementById('preset-activo').value;
+            const inputs = {
+                vehiculo: { nombre: 'Auto Joven', monto: 15000, tasa: 12.5, plazo: 48, unidad: 'meses', abono: 0, sistema: 'frances' },
+                estudios: { nombre: 'Crédito Educativo', monto: 8000, tasa: 8.5, plazo: 36, unidad: 'meses', abono: 50, sistema: 'aleman' },
+                vivienda: { nombre: 'Vivienda Inicial', monto: 85000, tasa: 7.2, plazo: 120, unidad: 'meses', abono: 100, system: 'frances', sistema: 'frances' },
+                emprende: { nombre: 'Crédito Emprendimiento', monto: 5000, tasa: 14.0, plazo: 24, unidad: 'meses', abono: 0, sistema: 'aleman' }
+            };
+
+            const data = inputs[activo];
+            if (data) {
+                document.getElementById('inp-nombre-bien').value = data.nombre;
+                document.getElementById('inp-monto').value = data.monto;
+                document.getElementById('rng-monto').value = data.monto;
+                document.getElementById('inp-tasa').value = data.tasa;
+                document.getElementById('rng-tasa').value = data.tasa;
+                document.getElementById('inp-plazo').value = data.plazo;
+                document.getElementById('rng-plazo').value = data.plazo;
+                document.getElementById('inp-unidad').value = data.unidad;
+                document.getElementById('inp-abono').value = data.abono;
+                document.getElementById('rng-abono').value = data.abono;
+                document.getElementById('sel-sistema').value = data.sistema;
+                document.getElementById('inp-gracia').value = 0;
+
+                calcularAmortizacionPro();
+            }
+        }
+
+        // Motor Matemático de Amortización Profesional
+        function calcularAmortizacionPro() {
+            // Leer valores de entrada
+            const nombreBien = document.getElementById('inp-nombre-bien').value.trim() || 'Activo';
+            const monto = parseFloat(document.getElementById('inp-monto').value) || 0;
+            const tasaAnual = parseFloat(document.getElementById('inp-tasa').value) || 0;
+            let plazo = parseInt(document.getElementById('inp-plazo').value) || 0;
+            const unidad = document.getElementById('inp-unidad').value;
+            const abonoExtra = parseFloat(document.getElementById('inp-abono').value) || 0;
+            const sistema = document.getElementById('sel-sistema').value;
+            const mesesGracia = parseInt(document.getElementById('inp-gracia').value) || 0;
+            const tipoGracia = document.getElementById('sel-tipo-gracia').value;
+
+            // Convertir años a meses si aplica
+            if (unidad === 'anos') {
+                plazo = plazo * 12;
+            }
+
+            // Actualizar etiquetas visuales de los sliders
+            document.getElementById('lbl-monto').innerText = currencyFormatter.format(monto);
+            document.getElementById('lbl-tasa').innerText = `${tasaAnual}% T.N.A.`;
+            document.getElementById('lbl-plazo').innerText = `${plazo} Meses`;
+
+            // Actualizar títulos dinámicos con el Nombre del Bien
+            document.getElementById('lbl-titulo-grafico').innerText = `Trayectoria de Desapalancamiento: ${nombreBien}`;
+            document.getElementById('lbl-titulo-tabla').innerHTML = `<i class="fa-solid fa-file-invoice-dollar text-emerald-600"></i> Tabla de Desarrollo: ${nombreBien}`;
+
+            if (monto <= 0 || plazo <= 0) return;
+
+            // Tasa de interés periódica mensual
+            const i = (tasaAnual / 100) / 12;
+
+            let saldo = monto;
+            let totalInteres = 0;
+            let totalAbonoExtra = 0;
+            let pagosRealizados = [];
+            let mes = 1;
+
+            // Determinar cuota constante para el Francés (solo si i > 0)
+            let cuotaBaseConstante = 0;
+            if (sistema === 'frances') {
+                if (i > 0) {
+                    cuotaBaseConstante = (monto * i * Math.pow(1 + i, plazo)) / (Math.pow(1 + i, plazo) - 1);
+                } else {
+                    cuotaBaseConstante = monto / plazo;
+                }
+            } else if (sistema === 'aleman') {
+                cuotaBaseConstante = monto / plazo;
+            }
+
+            // Bucle principal de Amortización
+            while (saldo > 0.01 && mes <= 360) {
+                const saldoInicial = saldo;
+                let interesCausado = saldo * i;
+                let abonoCapital = 0;
+                let abonoExtraAplicado = 0;
+                let cuotaMensualBase = 0;
+
+                // Evaluación del Período de Gracia
+                if (mes <= mesesGracia) {
+                    if (tipoGracia === 'total') {
+                        // Gracia Total: No se paga nada, intereses se suman a la deuda (capitalización)
+                        abonoCapital = 0;
+                        cuotaMensualBase = 0;
+                        saldo = saldoInicial + interesCausado;
+                        interesCausado = 0; // Se capitaliza, no se paga este mes
+                    } else {
+                        // Gracia Parcial: Solo se pagan intereses del período, amortización es 0
+                        abonoCapital = 0;
+                        cuotaMensualBase = interesCausado;
+                        saldo = saldoInicial;
+                    }
+                } else {
+                    // Fase Regular de Pago
+                    // Ajustamos el plazo remanente para los cálculos del sistema Francés y Alemán si hubo gracia
+                    const plazoAjustado = Math.max(1, plazo - mesesGracia);
+
+                    if (sistema === 'frances') {
+                        // Re-calcular cuota fija en base al saldo post-período de gracia
+                        let cuotaFaseRegular = cuotaBaseConstante;
+                        if (mesesGracia > 0) {
+                            const saldoAlFinDeGracia = pagosRealizados[mesesGracia - 1]?.saldoPendiente || monto;
+                            if (i > 0) {
+                                cuotaFaseRegular = (saldoAlFinDeGracia * i * Math.pow(1 + i, plazoAjustado)) / (Math.pow(1 + i, plazoAjustado) - 1);
+                            } else {
+                                cuotaFaseRegular = saldoAlFinDeGracia / plazoAjustado;
+                            }
+                        }
+                        abonoCapital = cuotaFaseRegular - interesCausado;
+                        if (abonoCapital > saldoInicial) {
+                            abonoCapital = saldoInicial;
+                        }
+                        cuotaMensualBase = abonoCapital + interesCausado;
+
+                    } else if (sistema === 'aleman') {
+                        // Amortización fija constante en la fase regular
+                        const saldoAlFinDeGracia = mesesGracia > 0 ? (pagosRealizados[mesesGracia - 1]?.saldoPendiente || monto) : monto;
+                        abonoCapital = saldoAlFinDeGracia / plazoAjustado;
+                        if (abonoCapital > saldoInicial) {
+                            abonoCapital = saldoInicial;
+                        }
+                        cuotaMensualBase = abonoCapital + interesCausado;
+
+                    } else if (sistema === 'americano') {
+                        // Sistema Americano: Pago de intereses puro, el capital en el último periodo
+                        if (mes === plazo) {
+                            abonoCapital = saldoInicial;
+                        } else {
+                            abonoCapital = 0;
+                        }
+                        cuotaMensualBase = abonoCapital + interesCausado;
+                    }
+
+                    // Aplicación del Abono Extraordinario
+                    abonoExtraAplicado = abonoExtra;
+                    if (saldoInicial - abonoCapital < abonoExtraAplicado) {
+                        abonoExtraAplicado = Math.max(0, saldoInicial - abonoCapital);
+                    }
+
+                    saldo = Math.max(0, saldoInicial - abonoCapital - abonoExtraAplicado);
+                }
+
+                totalInteres += (mes <= mesesGracia && tipoGracia === 'total') ? 0 : interesCausado;
+                totalAbonoExtra += abonoExtraAplicado;
+
+                pagosRealizados.push({
+                    mes: mes,
+                    saldoInicial: saldoInicial,
+                    cuotaBase: cuotaMensualBase,
+                    interes: (mes <= mesesGracia && tipoGracia === 'total') ? 0 : interesCausado,
+                    capital: abonoCapital,
+                    abonoExtra: abonoExtraAplicado,
+                    pagoTotal: cuotaMensualBase + abonoExtraAplicado,
+                    saldoPendiente: saldo
+                });
+
+                mes++;
+                if (saldo <= 0.01) break;
+            }
+
+            // Métricas de Desglose para Renderizado
+            const pagoTotalFinanciamiento = totalInteres + monto;
+            const cuotaPromedio = pagosRealizados.length > 0 ? (pagosRealizados.reduce((acc, p) => acc + p.pagoTotal, 0) / pagosRealizados.length) : 0;
+
+            // Actualizar tarjetas KPI del Dashboard
+            document.getElementById('kpi-cuota').innerText = currencyFormatter.format(kpiCuotaEfectiva(pagosRealizados, sistema, cuotaPromedio));
+            document.getElementById('kpi-interes').innerText = currencyFormatter.format(totalInteres);
+            document.getElementById('kpi-plazo').innerText = `${pagosRealizados.length} meses`;
+            document.getElementById('kpi-total').innerText = currencyFormatter.format(pagoTotalFinanciamiento);
+
+            // Actualizar el sistema en las etiquetas de los gráficos
+            const sistemasNombres = { frances: 'Sistema Francés', aleman: 'Sistema Alemán', americano: 'Sistema Americano' };
+            document.getElementById('badge-sistema-visual').innerText = sistemasNombres[sistema];
+
+            // Renderizar datos en la tabla principal
+            renderizarTablaHTML(pagosRealizados);
+
+            // Dibujar gráficos
+            dibujarGraficoCurvas(pagosRealizados, monto);
+            dibujarGraficoTorta(monto, totalInteres);
+
+            // Almacenar buffer temporal para exportaciones
+            window.datosSimulacionActual = {
+                nombreBien, monto, tasaAnual, plazo, abonoExtra, sistema, mesesGracia, tipoGracia,
+                totalInteres, totalPagado: pagoTotalFinanciamiento, cuotaPromedio, pagosRealizados
+            };
+        }
+
+        // Determina qué mostrar en el KPI de cuota para que sea lo más claro posible
+        function kpiCuotaEfectiva(pagos, sistema, promedio) {
+            if (pagos.length === 0) return 0;
+            if (sistema === 'frances') {
+                return pagos[0].cuotaBase;
+            }
+            return promedio; // Retorna promedio para sistemas variables
+        }
+
+        // Genera las celdas de datos para el reporte de tabla
+        function renderizarTablaHTML(pagos) {
+            const tbody = document.getElementById('tabla-pro-cuerpo');
+            tbody.innerHTML = "";
+
+            pagos.forEach(p => {
+                const tr = document.createElement('tr');
+                tr.className = "hover:bg-slate-100/70 border-b border-slate-100 transition-colors";
+                tr.innerHTML = `
+                    <td class="px-6 py-3.5 whitespace-nowrap text-slate-900 font-extrabold text-left">Mes ${p.mes}</td>
+                    <td class="px-6 py-3.5 whitespace-nowrap text-right text-slate-500 font-semibold">${currencyFormatter.format(p.saldoInicial)}</td>
+                    <td class="px-6 py-3.5 whitespace-nowrap text-right text-slate-900 font-bold">${currencyFormatter.format(p.cuotaBase)}</td>
+                    <td class="px-6 py-3.5 whitespace-nowrap text-right text-rose-600 font-semibold">${currencyFormatter.format(p.interes)}</td>
+                    <td class="px-6 py-3.5 whitespace-nowrap text-right text-blue-600 font-semibold">${currencyFormatter.format(p.capital)}</td>
+                    <td class="px-6 py-3.5 whitespace-nowrap text-right text-emerald-600 font-extrabold bg-emerald-50/10">${currencyFormatter.format(p.abonoExtra)}</td>
+                    <td class="px-6 py-3.5 whitespace-nowrap text-right text-slate-950 font-extrabold bg-slate-50/40">${currencyFormatter.format(p.pagoTotal)}</td>
+                    <td class="px-6 py-3.5 whitespace-nowrap text-right text-slate-900 font-bold">${currencyFormatter.format(p.saldoPendiente)}</td>
+                `;
+                tbody.appendChild(tr);
+            });
+        }
+
+        // Gráfico de Trayectoria de Deuda (Áreas/Líneas)
+        function dibujarGraficoCurvas(pagos, montoInicial) {
+            const ctx = document.getElementById('chartDeuda').getContext('2d');
+
+            const etiquetas = pagos.map(p => `Mes ${p.mes}`);
+            const saldos = pagos.map(p => p.saldoPendiente);
+            const capitalAcumulado = pagos.map((p, idx) => {
+                let suma = 0;
+                for (let j = 0; j <= idx; j++) {
+                    suma += (p.capital + p.abonoExtra);
+                }
+                return suma;
+            });
+
+            const gradienteAzul = ctx.createLinearGradient(0, 0, 0, 200);
+            gradienteAzul.addColorStop(0, 'rgba(16, 185, 129, 0.15)');
+            gradienteAzul.addColorStop(1, 'rgba(16, 185, 129, 0.0)');
+
+            const gradienteEsmeralda = ctx.createLinearGradient(0, 0, 0, 200);
+            gradienteEsmeralda.addColorStop(0, 'rgba(20, 184, 166, 0.15)');
+            gradienteEsmeralda.addColorStop(1, 'rgba(20, 184, 166, 0.0)');
+
+            if (chartDeudaInstancia) {
+                chartDeudaInstancia.destroy();
+            }
+
+            chartDeudaInstancia = new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: etiquetas,
+                    datasets: [
+                        {
+                            label: 'Saldo de Deuda Remanente',
+                            data: saldos,
+                            borderColor: '#059669', // Emerald-600
+                            backgroundColor: gradienteAzul,
+                            borderWidth: 2.5,
+                            fill: true,
+                            tension: 0.15,
+                            pointRadius: 1,
+                            pointHoverRadius: 5
+                        },
+                        {
+                            label: 'Capital Neto Devuelto',
+                            data: capitalAcumulado,
+                            borderColor: '#0d9488', // Teal-600
+                            backgroundColor: gradienteEsmeralda,
+                            borderWidth: 2.5,
+                            fill: true,
+                            tension: 0.15,
+                            pointRadius: 1,
+                            pointHoverRadius: 5
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            position: 'bottom',
+                            labels: {
+                                font: { family: 'Plus Jakarta Sans', size: 9, weight: 'bold' },
+                                boxWidth: 10,
+                                usePointStyle: true
+                            }
+                        },
+                        tooltip: {
+                            backgroundColor: '#064e3b', // Emerald-900
+                            titleFont: { family: 'Plus Jakarta Sans', size: 10, weight: 'bold' },
+                            bodyFont: { family: 'Plus Jakarta Sans', size: 10 },
+                            callbacks: {
+                                label: function(context) {
+                                    return ` ${context.dataset.label}: ${currencyFormatter.format(context.raw)}`;
+                                }
+                            }
+                        }
+                    },
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            max: Math.ceil(montoInicial),
+                            grid: { color: '#f1f5f9' },
+                            ticks: {
+                                font: { family: 'Plus Jakarta Sans', size: 9 },
+                                callback: val => '$' + val.toLocaleString()
+                            }
+                        },
+                        x: {
+                            grid: { display: false },
+                            ticks: { font: { family: 'Plus Jakarta Sans', size: 8 } }
+                        }
+                    }
+                }
+            });
+        }
+
+        // Gráfico de Rosca de Eficiencia del Pago (Capital vs. Intereses)
+        function dibujarGraficoTorta(capital, intereses) {
+            const ctx = document.getElementById('chartComposicion').getContext('2d');
+
+            const eficiencia = ((capital / (capital + intereses)) * 100).toFixed(1);
+            document.getElementById('txt-eficiencia').innerHTML = `El <strong>${eficiencia}%</strong> del desembolso total va directo a pagar tu capital neto.`;
+
+            if (chartComposicionInstancia) {
+                chartComposicionInstancia.destroy();
+            }
+
+            chartComposicionInstancia = new Chart(ctx, {
+                type: 'doughnut',
+                data: {
+                    labels: ['Capital Principal', 'Intereses Totales'],
+                    datasets: [{
+                        data: [capital, intereses],
+                        backgroundColor: ['#10b981', '#f43f5e'],
+                        borderWidth: 2,
+                        borderColor: '#ffffff',
+                        hoverOffset: 4
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            position: 'bottom',
+                            labels: {
+                                font: { family: 'Plus Jakarta Sans', size: 9, weight: 'bold' },
+                                boxWidth: 10
+                            }
+                        },
+                        tooltip: {
+                            callbacks: {
+                                label: function(context) {
+                                    const val = context.raw;
+                                    const total = capital + intereses;
+                                    const porc = ((val / total) * 100).toFixed(1);
+                                    return ` ${context.label}: ${currencyFormatter.format(val)} (${porc}%)`;
+                                }
+                            }
+                        }
+                    },
+                    cutout: '70%'
+                }
+            });
+        }
+
+        // Lógica para guardar escenarios comparativos
+        function guardarEscenario(letra) {
+            if (!window.datosSimulacionActual) return;
+            const cop = JSON.parse(JSON.stringify(window.datosSimulacionActual));
+
+            if (letra === 'A') {
+                escenarioA = cop;
+            } else {
+                escenarioB = cop;
+            }
+
+            // Actualizar etiqueta contadora
+            let totalGuarda = 0;
+            if (escenarioA) totalGuarda++;
+            if (escenarioB) totalGuarda++;
+            document.getElementById('escenarios-count').innerText = `${totalGuarda}/2`;
+
+            mostrarToast(`Escenario ${letra} fijado de forma correcta.`);
+        }
+
+        // Muestra el comparador de escenarios guardados
+        function mostrarComparador() {
+            const modal = document.getElementById('modal-comparativo');
+            const cont = document.getElementById('comparador-contenido');
+            cont.innerHTML = "";
+
+            if (!escenarioA && !escenarioB) {
+                cont.innerHTML = `
+                    <div class="col-span-2 text-center py-12 text-slate-500">
+                        <i class="fa-solid fa-folder-open text-4xl text-slate-300 mb-3 block"></i>
+                        Aún no has guardado ningún escenario. Haz clic en "Fijar Escenario A" o "B" para contrastar diferencias.
+                    </div>
+                `;
+                modal.classList.remove('hidden');
+                return;
+            }
+
+            const renderCardEscenario = (esc, titulo) => {
+                if (!esc) {
+                    return `
+                        <div class="bg-slate-50 rounded-xl p-6 border border-slate-200/60 border-dashed flex flex-col justify-center items-center py-16 text-slate-400">
+                            <i class="fa-solid fa-arrow-pointer text-2xl mb-2 text-slate-300"></i>
+                            <span class="text-xs font-bold uppercase tracking-wider">Fija este escenario</span>
+                            <span class="text-[10px] text-slate-400">Guarda datos para habilitar el comparador</span>
+                        </div>
+                    `;
+                }
+
+                const sistemasNombres = { frances: 'Sistema Francés', aleman: 'Sistema Alemán', americano: 'Sistema Americano' };
+
+                return `
+                    <div class="bg-slate-50 rounded-xl p-5 border border-slate-200 shadow-sm space-y-4">
+                        <div class="border-b border-slate-200 pb-3">
+                            <span class="bg-emerald-600 text-white text-[9px] font-bold px-2 py-0.5 rounded uppercase tracking-wider">${titulo}</span>
+                            <h4 class="text-sm font-extrabold text-slate-900 mt-1.5">${esc.nombreBien}: ${currencyFormatter.format(esc.monto)} a ${esc.plazo} Meses</h4>
+                            <p class="text-[10px] text-slate-500">${sistemasNombres[esc.sistema]} | Tasa: ${esc.tasaAnual}%</p>
+                        </div>
+                        <div class="space-y-2.5 text-xs">
+                            <div class="flex justify-between">
+                                <span class="text-slate-500">Cuota Promedio:</span>
+                                <span class="font-bold text-slate-900">${currencyFormatter.format(esc.cuotaPromedio)}</span>
+                            </div>
+                            <div class="flex justify-between">
+                                <span class="text-slate-500">Interés Total a Pagar:</span>
+                                <span class="font-bold text-rose-600">${currencyFormatter.format(esc.totalInteres)}</span>
+                            </div>
+                            <div class="flex justify-between">
+                                <span class="text-slate-500">Abono Extra Recurrente:</span>
+                                <span class="font-bold text-emerald-600">${currencyFormatter.format(esc.abonoExtra)}/mes</span>
+                            </div>
+                            <div class="flex justify-between border-t border-slate-200 pt-2 font-bold text-slate-900">
+                                <span>Costo Total Final:</span>
+                                <span>${currencyFormatter.format(esc.totalPagado)}</span>
+                            </div>
+                        </div>
+                    </div>
+                `;
+            };
+
+            cont.innerHTML += renderCardEscenario(escenarioA, "Escenario A");
+            cont.innerHTML += renderCardEscenario(escenarioB, "Escenario B");
+
+            modal.classList.remove('hidden');
+        }
+
+        // Cierra el comparador modal
+        function cerrarComparador() {
+            document.getElementById('modal-comparativo').classList.add('hidden');
+        }
+
+        // Limpia el caché de escenarios
+        function limpiarEscenarios() {
+            escenarioA = null;
+            escenarioB = null;
+            document.getElementById('escenarios-count').innerText = "0/2";
+            mostrarComparador();
+            mostrarToast("Historial de escenarios limpio.");
+        }
+
+        // Descargar datos en CSV
+        function descargarCSV() {
+            const buf = window.datosSimulacionActual;
+            if (!buf || buf.pagosRealizados.length === 0) return;
+
+            let csv = "data:text/csv;charset=utf-8,";
+            csv += `BanEcuador - Reporte de Amortizacion para: ${buf.nombreBien}\n`;
+            csv += "Mes,Saldo Inicial,Cuota Base,Interes Causado,Abono Capital,Abono Extraordinario,Pago Total,Saldo Pendiente\n";
+
+            buf.pagosRealizados.forEach(p => {
+                const fila = [
+                    p.mes,
+                    p.saldoInicial.toFixed(2),
+                    p.cuotaBase.toFixed(2),
+                    p.interes.toFixed(2),
+                    p.capital.toFixed(2),
+                    p.abonoExtra.toFixed(2),
+                    p.pagoTotal.toFixed(2),
+                    p.saldoPendiente.toFixed(2)
+                ];
+                csv += fila.join(",") + "\n";
+            });
+
+            const link = document.createElement("a");
+            link.setAttribute("href", encodeURI(csv));
+            link.setAttribute("download", `BanEcuador_Reporte_${buf.nombreBien.replace(/\s+/g, '_')}_${Date.now()}.csv`);
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+
+            mostrarToast("Datos exportados en CSV.");
+        }
+
+        // Visualizar aviso flotante en pantalla
+        function mostrarToast(msg) {
+            const toast = document.getElementById('toast-notif');
+            document.getElementById('toast-notif-texto').innerText = msg;
+            toast.classList.remove('hidden');
+            setTimeout(() => {
+                toast.classList.add('hidden');
+            }, 3000);
+        }
+    </script>
+</body>
+</html>
